@@ -1,6 +1,7 @@
 package gui
 
 import (
+	"context"
 	"sync"
 	"time"
 
@@ -284,6 +285,7 @@ var Get = sync.OnceValue(func() *screens.App {
 		Stage:     assistant.Stage(),
 		Badge:     panel.People().Badge,
 		Timers:    timer.Get(),
+		TimerAct:  timerAct,
 		Poster:    poster.Get(),
 		Drawer:    drawer.Get(),
 		Tabs:      dashboard.Tabs(),
@@ -380,3 +382,11 @@ var Get = sync.OnceValue(func() *screens.App {
 	})
 	return app
 })
+
+// timerAct is how the Split timer keys reach Home Assistant: one action with the
+// timer_id, given 10 seconds.
+func timerAct(action, timerID string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	return homeassistant.Get().Call(ctx, action, map[string]string{"timer_id": timerID})
+}
